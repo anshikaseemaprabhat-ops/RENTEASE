@@ -12,10 +12,8 @@ export const AuthProvider = ({ children }) => {
     const token = localStorage.getItem('token');
     if (token) {
       try {
-        // Real API call: const res = await api.get('/auth/me'); setUser(res.data);
-        
-        // Mocking successful token load for demonstration
-        setUser({ id: 1, name: 'John Doe', email: 'john@example.com' });
+        const res = await api.get('/auth/me');
+        setUser(res.data);
       } catch (err) {
         console.error(err);
         localStorage.removeItem('token');
@@ -32,16 +30,10 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       setError(null);
-      // Real API: const res = await api.post('/auth/login', { email, password });
-      // localStorage.setItem('token', res.data.token);
-      // await loadUser();
-      
-      // Mock login
-      if (email && password) {
-        localStorage.setItem('token', 'mock-jwt-token-123');
-        setUser({ id: 1, name: 'John Doe', email });
-        return true;
-      }
+      const res = await api.post('/auth/login', { email, password });
+      localStorage.setItem('token', res.data.token);
+      await loadUser();
+      return true;
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed');
       return false;
@@ -51,9 +43,7 @@ export const AuthProvider = ({ children }) => {
   const signup = async (name, email, password) => {
     try {
       setError(null);
-      // Real API: await api.post('/auth/signup', { name, email, password });
-      
-      // Mock signup -> login
+      await api.post('/auth/register', { name, email, password });
       return await login(email, password);
     } catch (err) {
       setError(err.response?.data?.message || 'Signup failed');

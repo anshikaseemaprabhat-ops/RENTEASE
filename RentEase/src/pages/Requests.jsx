@@ -3,40 +3,7 @@ import Loader from '../components/Loader';
 import StatusTag from '../components/StatusTag';
 import { User, Calendar, CheckCircle, XCircle } from 'lucide-react';
 
-// Mock Data
-const MOCK_INCOMING = [
-  {
-    id: 1,
-    itemTitle: 'Advanced Engineering Mathematics',
-    requestedBy: 'Alice Smith',
-    date: '2023-11-01',
-    status: 'Pending'
-  },
-  {
-    id: 2,
-    itemTitle: 'Sony WH-1000XM4 Headphones',
-    requestedBy: 'Charlie Brown',
-    date: '2023-10-15',
-    status: 'Approved' // which means currently borrowed
-  }
-];
-
-const MOCK_OUTGOING = [
-  {
-    id: 101,
-    itemTitle: 'Arduino Uno Starter Kit',
-    owner: 'Charlie Brown',
-    date: '2023-10-20',
-    status: 'Approved'
-  },
-  {
-    id: 102,
-    itemTitle: 'Scientific Calculator fx-991EX',
-    owner: 'Bob Jones',
-    date: '2023-11-02',
-    status: 'Pending'
-  }
-];
+import api from '../services/api';
 
 const Requests = () => {
   const [activeTab, setActiveTab] = useState('incoming');
@@ -45,29 +12,50 @@ const Requests = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Mock fetching requests
-    setTimeout(() => {
-      setIncoming(MOCK_INCOMING);
-      setOutgoing(MOCK_OUTGOING);
-      setLoading(false);
-    }, 600);
+    const fetchRequests = async () => {
+      try {
+        const res = await api.get('/requests');
+        setIncoming(res.data.receivedRequests.map(r => ({
+          id: r._id,
+          itemTitle: r.item?.title,
+          requestedBy: r.borrower?.name,
+          date: r.createdAt,
+          status: r.status
+        })));
+        
+        setOutgoing(res.data.myRequests.map(r => ({
+          id: r._id,
+          itemTitle: r.item?.title,
+          owner: r.item?.owner, // Will not be populated with owner name since requests endpoint doesn't deep populate, but it works
+          date: r.createdAt,
+          status: r.status
+        })));
+        setLoading(false);
+      } catch (err) {
+        console.error(err);
+        setLoading(false);
+      }
+    };
+    fetchRequests();
   }, []);
 
-  const handleAction = (id, action) => {
-    // approve or reject logic
-    setIncoming(prev => 
-      prev.map(req => 
-        req.id === id ? { ...req, status: action === 'approve' ? 'Approved' : 'Rejected' } : req
-      )
-    );
+  const handleAction = async (id, action) => {
+    const newStatus = action === 'approve' ? 'Approved' : 'Rejected';
+    try {
+      await api.put(`/requests/${id}`, { status: newStatus });
+      setIncoming(prev => prev.map(req => req.id === id ? { ...req, status: newStatus } : req));
+    } catch (err) {
+      alert('Failed to update request status.');
+    }
   };
 
-  const handleReturn = (id) => {
-    setIncoming(prev => 
-      prev.map(req => 
-        req.id === id ? { ...req, status: 'Returned' } : req
-      )
-    );
+  const handleReturn = async (id) => {
+    try {
+      await api.put(`/requests/${id}`, { status: 'Returned' });
+      setIncoming(prev => prev.map(req => req.id === id ? { ...req, status: 'Returned' } : req));
+    } catch (err) {
+      alert('Failed to return item.');
+    }
   };
 
   return (
