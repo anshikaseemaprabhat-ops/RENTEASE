@@ -5,43 +5,33 @@ import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import ErrorMessage from '../components/ErrorMessage';
 import StatusTag from '../components/StatusTag';
+import api from '../services/api';
+import { AuthContext } from '../context/AuthContext';
+import { useContext } from 'react';
 
-// Mock data
-const MY_MOCK_ITEMS = [
-  {
-    id: 101,
-    title: 'Advanced Engineering Mathematics',
-    description: '10th Edition by Erwin Kreyszig. Good condition.',
-    category: 'Books',
-    status: 'Available',
-    ownerName: 'John Doe',
-    ownerId: 1
-  },
-  {
-    id: 102,
-    title: 'Sony WH-1000XM4 Headphones',
-    description: 'Noise-cancelling headphones. Great for studying.',
-    category: 'Electronics',
-    status: 'Borrowed',
-    ownerName: 'John Doe',
-    ownerId: 1
-  }
-];
+
 
 const MyItems = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const { user } = useContext(AuthContext);
+
   useEffect(() => {
-    // Mock fetching my items
     const fetchMyItems = async () => {
+      if (!user) return;
       try {
         setLoading(true);
-        setTimeout(() => {
-          setItems(MY_MOCK_ITEMS);
-          setLoading(false);
-        }, 600);
+        const res = await api.get('/items');
+        
+        let filtered = res.data;
+        if (user && user._id) {
+          filtered = res.data.filter(item => item.owner?._id === user._id || item.owner === user._id);
+        }
+        
+        setItems(filtered.map(item => ({...item, id: item._id})));
+        setLoading(false);
       } catch (err) {
         setError('Failed to fetch your items.');
         setLoading(false);
@@ -49,11 +39,16 @@ const MyItems = () => {
     };
 
     fetchMyItems();
-  }, []);
+  }, [user]);
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this item?')) {
-      setItems(items.filter(item => item.id !== id));
+      try {
+        await api.delete(`/items/${id}`);
+        setItems(items.filter(item => item.id !== id));
+      } catch (err) {
+        alert('Failed to delete item.');
+      }
     }
   };
 

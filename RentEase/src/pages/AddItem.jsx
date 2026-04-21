@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ItemForm from '../components/ItemForm';
-// import api from '../services/api';
+import api from '../services/api';
 
 const AddItem = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -11,11 +11,7 @@ const AddItem = () => {
     try {
       setIsSubmitting(true);
       
-      // Real API Call:
-      // await api.post('/items', formData);
-      
-      // Mock network delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await api.post('/items', formData);
       
       setIsSubmitting(false);
       alert('Item successfully listed!');

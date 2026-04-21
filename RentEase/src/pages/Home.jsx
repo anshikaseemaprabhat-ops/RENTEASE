@@ -3,50 +3,9 @@ import { Search, Filter } from 'lucide-react';
 import ItemCard from '../components/ItemCard';
 import Loader from '../components/Loader';
 import ErrorMessage from '../components/ErrorMessage';
-// import api from '../services/api';
+import api from '../services/api';
 
-// Mock data for initial frontend build
-const MOCK_ITEMS = [
-  {
-    id: 1,
-    title: 'Fundamentals of Physics 10th Ed',
-    description: 'Good condition textbook used for Physics 101. Available for the entire semester.',
-    category: 'Books',
-    image: 'https://images.unsplash.com/photo-1532012197267-da84d127e765?auto=format&fit=crop&q=80&w=600',
-    status: 'Available',
-    ownerName: 'Alice Smith',
-    ownerId: 2
-  },
-  {
-    id: 2,
-    title: 'Scientific Calculator fx-991EX',
-    description: 'Casio ClassWiz calculator, perfect for engineering exams.',
-    category: 'Electronics',
-    status: 'Available',
-    ownerName: 'Bob Jones',
-    ownerId: 3
-  },
-  {
-    id: 3,
-    title: 'Arduino Uno Starter Kit',
-    description: 'Complete kit with various sensors, LEDs, and jumper wires. Missing one small breadboard.',
-    category: 'Electronics',
-    image: 'https://images.unsplash.com/photo-1555661530-68c8e98db4e6?auto=format&fit=crop&q=80&w=600',
-    status: 'Borrowed',
-    ownerName: 'Charlie Brown',
-    ownerId: 4
-  },
-  {
-    id: 4,
-    title: 'Winter Jacket (Mens Medium)',
-    description: 'Very warm North Face jacket. Needed it for a ski trip, not using it now.',
-    category: 'Clothing',
-    image: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&q=80&w=600',
-    status: 'Available',
-    ownerName: 'Diana Prince',
-    ownerId: 5
-  }
-];
+
 
 const CATEGORIES = ['All', 'Books', 'Electronics', 'Tools', 'Sports', 'Clothing', 'Other'];
 
@@ -61,15 +20,16 @@ const Home = () => {
     const fetchItems = async () => {
       try {
         setLoading(true);
-        // Real API call:
-        // const res = await api.get('/items');
-        // setItems(res.data);
-        
-        // Mocking network delay
-        setTimeout(() => {
-          setItems(MOCK_ITEMS);
-          setLoading(false);
-        }, 800);
+        const res = await api.get('/items');
+        // Map backend response matching `id` instead of `_id` and pulling out owner name
+        const mappedItems = res.data.map(item => ({
+          ...item,
+          id: item._id,
+          ownerName: item.owner?.name,
+          ownerId: item.owner?._id
+        }));
+        setItems(mappedItems);
+        setLoading(false);
       } catch (err) {
         setError('Failed to fetch items. Please try again later.');
         setLoading(false);
@@ -79,10 +39,14 @@ const Home = () => {
     fetchItems();
   }, []);
 
-  const handleRequestBorrow = (itemId) => {
-    // Implement request logic here
-    console.log(`Requested item ${itemId}`);
-    alert('Borrow request sent!');
+  const handleRequestBorrow = async (itemId) => {
+    try {
+      await api.post('/requests', { itemId, message: 'I would like to borrow this item.' });
+      alert('Borrow request sent successfully!');
+    } catch (err) {
+      console.error(err);
+      alert('Failed to send request. ' + (err.response?.data?.message || 'Please map sure you are logged in.'));
+    }
   };
 
   // Filter items based on search and category
